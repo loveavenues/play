@@ -1,0 +1,544 @@
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Love System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { box-sizing: border-box; }
+    .font-mono-custom { font-family: 'Space Mono', monospace; }
+    .font-body { font-family: 'Quicksand', sans-serif; }
+
+    @keyframes blink { 0%,50%{opacity:1}51%,100%{opacity:0} }
+    @keyframes pulse-soft { 0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.05);opacity:1} }
+    @keyframes float { 0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)} }
+    @keyframes progress-fill { from{width:0%}to{width:100%} }
+    @keyframes fade-up { from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)} }
+    @keyframes heart-beat { 0%,100%{transform:scale(1)}14%{transform:scale(1.15)}28%{transform:scale(1)}42%{transform:scale(1.15)}70%{transform:scale(1)} }
+    @keyframes confetti-fall { 0%{transform:translateY(-100%) rotate(0deg);opacity:1}100%{transform:translateY(400%) rotate(720deg);opacity:0} }
+    @keyframes slide-in { from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)} }
+    @keyframes glow { 0%,100%{box-shadow:0 0 20px rgba(194,24,91,.3)}50%{box-shadow:0 0 40px rgba(244,143,177,.5)} }
+    @keyframes pop-in { 0%{transform:scale(0);opacity:0}70%{transform:scale(1.2)}100%{transform:scale(1);opacity:1} }
+    @keyframes shake { 0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)} }
+    @keyframes letter-unfold { from{opacity:0;transform:translateY(30px) rotateX(-20deg)}to{opacity:1;transform:translateY(0) rotateX(0)} }
+
+    .pulse-soft { animation: pulse-soft 2s ease-in-out infinite; }
+    .float { animation: float 3s ease-in-out infinite; }
+    .fade-up { animation: fade-up 0.6s ease-out forwards; }
+    .slide-in { animation: slide-in 0.5s ease-out forwards; }
+    .shake { animation: shake 0.5s ease-in-out; }
+    .heart-beat { animation: heart-beat 1.2s ease-in-out infinite; }
+    .progress-animate { animation: progress-fill 2s ease-out forwards; }
+    .confetti { position:absolute;width:10px;height:10px;animation:confetti-fall 3s linear forwards; }
+    .glow { animation: glow 2s ease-in-out infinite; }
+    .pop-in { animation: pop-in 0.4s cubic-bezier(.36,.07,.19,.97) forwards; }
+    .letter-unfold { animation: letter-unfold 0.8s ease-out forwards; }
+
+    .screen { display:none;opacity:0;transition:opacity 0.5s ease; }
+    .screen.active { display:flex;opacity:1; }
+
+    .card-shadow { box-shadow:0 4px 20px rgba(139,69,90,.15); }
+    .btn-shadow { box-shadow:0 2px 8px rgba(139,69,90,.2); }
+    .btn-shadow:hover { box-shadow:0 4px 12px rgba(139,69,90,.3); }
+
+    /* Tic Tac Toe Board */
+    .ttt-board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 16px 0;
+    }
+    .ttt-cell {
+      aspect-ratio: 1;
+      background: rgba(255,255,255,0.8);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 2px solid transparent;
+      box-shadow: 0 2px 8px rgba(194,24,91,.1);
+    }
+    .ttt-cell:hover:not(.filled) { background: rgba(255,255,255,1); transform: scale(1.05); border-color: #f48fb1; }
+    .ttt-cell.filled { cursor: default; }
+    .ttt-cell.x-mark { color: #c2185b; }
+    .ttt-cell.o-mark { color: #f48fb1; }
+    .ttt-cell.winning-cell { background: linear-gradient(135deg, #fce4ec, #f8bbd9); border-color: #c2185b; animation: pulse-soft 1s ease-in-out infinite; }
+
+    /* Letter styles */
+    .letter-paper {
+      background: linear-gradient(180deg, #fffde7 0%, #fff9c4 100%);
+      border-radius: 12px;
+      padding: 24px;
+      position: relative;
+      box-shadow: 0 4px 20px rgba(139,69,90,.2);
+    }
+    .letter-paper::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #f48fb1, #c2185b, #f48fb1);
+      border-radius: 12px 12px 0 0;
+    }
+    .letter-line {
+      opacity: 0;
+      animation: fade-up 0.5s ease-out forwards;
+    }
+
+    .memory-card { animation: slide-in 0.6s ease-out forwards; }
+    .memory-card:nth-child(1) { animation-delay: 0s; }
+    .memory-card:nth-child(2) { animation-delay: 0.2s; }
+    .memory-card:nth-child(3) { animation-delay: 0.4s; }
+  </style>
+</head>
+<body class="h-full font-body">
+<div id="app-wrapper" class="h-full w-full overflow-auto" style="background: linear-gradient(135deg, #fce4ec 0%, #f8bbd9 30%, #c2185b 100%);">
+
+  <!-- Screen 1: Boot Sequence -->
+  <div id="screen-boot" class="screen active flex-col items-center justify-center min-h-full p-6">
+    <div class="w-full max-w-sm">
+      <div class="bg-white/90 rounded-2xl p-6 card-shadow mb-6">
+        <div class="flex items-center gap-3 mb-4">
+          <svg class="w-6 h-6 pulse-soft" viewBox="0 0 24 24" fill="#c2185b"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          <span class="font-mono-custom text-sm" style="color:#8b455a;">LOVE.SYS v2.14</span>
+        </div>
+        <div class="space-y-3">
+          <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-green-400"></div><span class="font-mono-custom text-xs" style="color:#6b3a4a;">system_initialized</span></div>
+          <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-green-400"></div><span class="font-mono-custom text-xs" style="color:#6b3a4a;">heart_module_loaded</span></div>
+          <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-green-400"></div><span class="font-mono-custom text-xs" style="color:#6b3a4a;">romance_protocol_ready</span></div>
+        </div>
+      </div>
+      <div class="bg-white/90 rounded-2xl p-6 card-shadow">
+        <p class="font-mono-custom text-sm mb-4" style="color:#8b455a;">Initializing love sequence...</p>
+        <div class="h-3 bg-pink-100 rounded-full overflow-hidden">
+          <div id="boot-progress" class="h-full rounded-full progress-animate" style="background:linear-gradient(90deg,#f48fb1,#c2185b);"></div>
+        </div>
+        <p class="font-mono-custom text-xs mt-3 text-center" style="color:#a0616d;">Please wait warmly</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 2: Tic Tac Toe -->
+  <div id="screen-ttt" class="screen flex-col items-center justify-center min-h-full p-6">
+    <div class="w-full max-w-sm">
+      <div class="bg-white/90 rounded-2xl p-6 card-shadow text-center mb-4">
+        <div class="flex items-center justify-center gap-2 mb-2">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="#c2185b"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          <span class="font-mono-custom text-xs" style="color:#a0616d;">MINI_GAME.exe</span>
+        </div>
+        <h2 class="font-body text-xl font-bold mb-1" style="color:#c2185b;">Tic Tac Toe</h2>
+        <p class="font-body text-sm" style="color:#8b455a;">You are <strong>✕</strong> — beat me if you can! 😏</p>
+      </div>
+
+      <div class="bg-white/90 rounded-2xl p-6 card-shadow">
+        <div id="ttt-status" class="text-center mb-4 font-body text-sm font-semibold" style="color:#c2185b;">Your turn! Pick a square ✕</div>
+        <div class="ttt-board" id="ttt-board">
+          <div class="ttt-cell" data-idx="0"></div>
+          <div class="ttt-cell" data-idx="1"></div>
+          <div class="ttt-cell" data-idx="2"></div>
+          <div class="ttt-cell" data-idx="3"></div>
+          <div class="ttt-cell" data-idx="4"></div>
+          <div class="ttt-cell" data-idx="5"></div>
+          <div class="ttt-cell" data-idx="6"></div>
+          <div class="ttt-cell" data-idx="7"></div>
+          <div class="ttt-cell" data-idx="8"></div>
+        </div>
+        <div class="flex justify-between items-center mt-4">
+          <div class="text-center">
+            <p class="font-mono-custom text-xs" style="color:#a0616d;">YOU (✕)</p>
+            <p id="score-x" class="font-body text-2xl font-bold" style="color:#c2185b;">0</p>
+          </div>
+          <div class="font-mono-custom text-xs" style="color:#d0a0aa;">VS</div>
+          <div class="text-center">
+            <p class="font-mono-custom text-xs" style="color:#a0616d;">ME (○)</p>
+            <p id="score-o" class="font-body text-2xl font-bold" style="color:#f48fb1;">0</p>
+          </div>
+        </div>
+        <button id="btn-reset-ttt" class="w-full mt-4 py-2 px-4 rounded-xl font-body text-sm font-semibold btn-shadow transition-all hover:scale-105" style="background:#fce4ec;color:#c2185b;">Reset Board</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 3: Valentine Question -->
+  <div id="screen-question" class="screen flex-col items-center justify-center min-h-full p-6">
+    <div class="w-full max-w-sm">
+      <div class="bg-white/90 rounded-2xl p-8 card-shadow text-center">
+        <div class="mb-6">
+          <svg class="w-16 h-16 mx-auto float glow" viewBox="0 0 24 24" fill="#c2185b"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        </div>
+        <div class="mb-4"><span class="font-mono-custom text-xs px-3 py-1 rounded-full" style="background:#fce4ec;color:#c2185b;">IMPORTANT_QUERY.exe</span></div>
+        <h2 class="font-body text-xl font-bold mb-2" style="color:#8b455a;">You won! 🎉</h2>
+        <h1 class="font-body text-2xl font-bold mb-8" style="color:#c2185b;">Will you be my girlfriend?</h1>
+        <div class="space-y-3">
+          <button id="btn-gf-yes" class="w-full py-4 px-6 rounded-xl font-body font-semibold text-white btn-shadow transition-all hover:scale-105" style="background:linear-gradient(135deg,#f48fb1,#c2185b);">
+            <span class="flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+              Yes, of course! 💕
+            </span>
+          </button>
+          <button id="btn-gf-no" class="w-full py-4 px-6 rounded-xl font-body font-medium btn-shadow transition-all" style="background:#f5f5f5;color:#9e9e9e;">
+            <span class="flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+              No...
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 4: Love Letter (YES path) -->
+  <div id="screen-letter" class="screen flex-col items-center justify-center min-h-full p-6">
+    <div id="confetti-container" class="fixed inset-0 pointer-events-none overflow-hidden"></div>
+    <div class="w-full max-w-sm relative z-10">
+      <div class="bg-white/90 rounded-2xl p-6 card-shadow mb-4 text-center">
+        <div class="mb-2"><span class="font-mono-custom text-xs px-3 py-1 rounded-full" style="background:#e8f5e9;color:#4caf50;">SUCCESS_CONFIRMED 💌</span></div>
+        <h1 class="font-body text-2xl font-bold mt-3" style="color:#c2185b;">She said YES! 🎉</h1>
+      </div>
+
+      <div class="letter-paper letter-unfold">
+        <div class="text-center mb-4">
+          <svg class="w-8 h-8 mx-auto heart-beat" viewBox="0 0 24 24" fill="#c2185b"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          <p class="font-mono-custom text-xs mt-1" style="color:#a0616d;">A LETTER FROM MY HEART</p>
+        </div>
+        <div class="space-y-3 font-body text-sm" style="color:#5d4037;">
+          <p class="letter-line" style="animation-delay:0.2s;">My dearest,</p>
+          <p class="letter-line" style="animation-delay:0.5s;">From the very first moment I met you, I knew there was something wonderfully different about you. The way you smile, the way you laugh — it all just makes my world feel brighter. ☀️</p>
+          <p class="letter-line" style="animation-delay:0.9s;">Every day with you is an adventure I never want to end. You make the ordinary feel extraordinary, and I am so incredibly lucky to have you in my life. 🌸</p>
+          <p class="letter-line" style="animation-delay:1.3s;">I promise to be your biggest cheerleader, your safe place, and your partner in every silly and serious moment life throws our way. 🤝</p>
+          <p class="letter-line" style="animation-delay:1.7s;">Thank you for saying yes. Thank you for choosing me. I can't wait for all the beautiful memories we're going to make together. 💕</p>
+          <p class="letter-line" style="animation-delay:2.1s; text-align:right; font-style:italic; font-weight:600;">Forever yours,<br>Your Person 💌</p>
+        </div>
+      </div>
+
+      <div class="bg-white/90 rounded-2xl p-4 card-shadow mt-4">
+        <div class="space-y-2">
+          <div class="flex items-center justify-center gap-2"><div class="w-2 h-2 rounded-full bg-green-400"></div><span class="font-mono-custom text-xs" style="color:#6b3a4a;">hearts_synchronized</span></div>
+          <div class="flex items-center justify-center gap-2"><div class="w-2 h-2 rounded-full bg-green-400"></div><span class="font-mono-custom text-xs" style="color:#6b3a4a;">love_connection_stable</span></div>
+          <div class="flex items-center justify-center gap-2"><div class="w-2 h-2 rounded-full bg-green-400"></div><span class="font-mono-custom text-xs" style="color:#6b3a4a;">happiness_level_maximum</span></div>
+        </div>
+      </div>
+      <p class="text-center mt-6 font-body text-sm" style="color:rgba(255,255,255,0.9);">I'm the happiest to have you 💕</p>
+    </div>
+  </div>
+
+  <!-- Screen 5: Why You Screen (NO path) -->
+  <div id="screen-why" class="screen flex-col items-center justify-center min-h-full p-6">
+    <div class="w-full max-w-sm">
+      <div class="bg-white/90 rounded-2xl p-8 card-shadow text-center">
+        <div class="mb-6">
+          <svg class="w-16 h-16 mx-auto pulse-soft" viewBox="0 0 24 24" fill="#ff9800"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+        </div>
+        <h1 class="font-body text-2xl font-bold mb-4" style="color:#c2185b;">Hold on...</h1>
+        <p class="font-body text-base mb-6" style="color:#8b455a;">Before you decide, remember why we're so perfect together? Let me remind you...</p>
+        <div class="bg-gradient-to-br from-pink-50 to-pink-100 rounded-xl p-4 mb-6">
+          <p class="font-body text-sm font-semibold mb-2" style="color:#c2185b;">✨ Reason #1</p>
+          <p class="font-body text-sm" style="color:#8b455a;">You make every moment feel magical and new, even the ordinary ones</p>
+        </div>
+        <div class="space-y-3">
+          <button id="btn-yes-2" class="w-full py-4 px-6 rounded-xl font-body font-semibold text-white btn-shadow transition-all hover:scale-105" style="background:linear-gradient(135deg,#f48fb1,#c2185b);">
+            <span class="flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+              Yes, I'm ready!
+            </span>
+          </button>
+          <button id="btn-no-2" class="w-full py-4 px-6 rounded-xl font-body font-medium btn-shadow transition-all" style="background:#f5f5f5;color:#9e9e9e;">
+            <span class="flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+              Tell me more
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 6: More Reasons Screen -->
+  <div id="screen-reasons" class="screen flex-col items-center justify-center min-h-full p-6">
+    <div class="w-full max-w-sm">
+      <div class="bg-white/90 rounded-2xl p-6 card-shadow text-center">
+        <div class="mb-6">
+          <svg class="w-14 h-14 mx-auto float" viewBox="0 0 24 24" fill="#c2185b"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        </div>
+        <h1 class="font-body text-xl font-bold mb-6" style="color:#c2185b;">More reasons why...</h1>
+        <div class="space-y-3 mb-6">
+          <div class="bg-gradient-to-br from-pink-50 to-pink-100 rounded-xl p-4">
+            <p class="font-body text-sm font-semibold mb-1" style="color:#c2185b;">✨ Reason #2</p>
+            <p class="font-body text-xs" style="color:#8b455a;">Your laugh is my favorite sound in the world</p>
+          </div>
+          <div class="bg-gradient-to-br from-pink-50 to-pink-100 rounded-xl p-4">
+            <p class="font-body text-sm font-semibold mb-1" style="color:#c2185b;">✨ Reason #3</p>
+            <p class="font-body text-xs" style="color:#8b455a;">You understand me in ways no one else ever could</p>
+          </div>
+          <div class="bg-gradient-to-br from-pink-50 to-pink-100 rounded-xl p-4">
+            <p class="font-body text-sm font-semibold mb-1" style="color:#c2185b;">✨ Reason #4</p>
+            <p class="font-body text-xs" style="color:#8b455a;">Life is infinitely better when you're in it</p>
+          </div>
+        </div>
+        <div class="space-y-3">
+          <button id="btn-yes-3" class="w-full py-4 px-6 rounded-xl font-body font-semibold text-white btn-shadow transition-all hover:scale-105" style="background:linear-gradient(135deg,#f48fb1,#c2185b);">
+            <span class="flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+              YES! You convinced me!
+            </span>
+          </button>
+          <button id="btn-no-3" class="w-full py-4 px-6 rounded-xl font-body font-medium btn-shadow transition-all" style="background:#f5f5f5;color:#9e9e9e;">
+            <span class="flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+              More reasons!
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 7: Final Plea Screen -->
+  <div id="screen-plea" class="screen flex-col items-center justify-center min-h-full p-6">
+    <div class="w-full max-w-sm">
+      <div class="bg-white/90 rounded-2xl p-8 card-shadow text-center">
+        <div class="mb-6">
+          <svg class="w-16 h-16 mx-auto heart-beat" viewBox="0 0 24 24" fill="#c2185b"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        </div>
+        <h1 class="font-body text-2xl font-bold mb-4" style="color:#c2185b;">Okay, real talk...</h1>
+        <p class="font-body text-base mb-8" style="color:#8b455a;">I'm putting my heart out here. I'm asking you to be my girlfriend because you mean everything to me. So what do you say?</p>
+        <div class="space-y-3">
+          <button id="btn-yes-4" class="w-full py-5 px-6 rounded-xl font-body font-bold text-white btn-shadow transition-all hover:scale-105" style="background:linear-gradient(135deg,#f48fb1,#c2185b);">
+            <span class="flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+              YES! A thousand times YES!
+            </span>
+          </button>
+          <button id="btn-no-4" class="w-full py-5 px-6 rounded-xl font-body font-bold text-white btn-shadow transition-all hover:scale-105" style="background:linear-gradient(135deg,#f48fb1,#c2185b);">
+            <span class="flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+              ABSOLUTELY YES!
+            </span>
+          </button>
+        </div>
+        <p class="font-mono-custom text-xs mt-6" style="color:#a0616d;">There's no wrong answer here... both buttons agree with my heart 💕</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ===================== SCREEN MANAGER =====================
+  const screenIds = ['screen-boot','screen-ttt','screen-question','screen-letter','screen-why','screen-reasons','screen-plea'];
+
+  function showScreen(id) {
+    screenIds.forEach(sid => {
+      const el = document.getElementById(sid);
+      if (sid === id) { el.classList.add('active'); }
+      else { el.classList.remove('active'); }
+    });
+  }
+
+  // ===================== BOOT =====================
+  setTimeout(() => {
+    showScreen('screen-ttt');
+    initTTT();
+  }, 3000);
+
+  // ===================== TIC TAC TOE =====================
+  // The AI (O) is rigged to always lose. It plays suboptimally on purpose.
+  // The player (X) is guided to win. After player wins once, go to question screen.
+
+  let board = Array(9).fill(null);
+  let playerTurn = true;
+  let gameOver = false;
+  let scoreX = 0, scoreO = 0;
+  let winsNeeded = 1; // player needs to win once to proceed
+
+  const WIN_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+  function checkWinner(b) {
+    for (const [a,c,d] of WIN_LINES) {
+      if (b[a] && b[a] === b[c] && b[a] === b[d]) return { winner: b[a], line: [a,c,d] };
+    }
+    if (b.every(c => c)) return { winner: 'draw', line: [] };
+    return null;
+  }
+
+  function renderBoard() {
+    const cells = document.querySelectorAll('.ttt-cell');
+    cells.forEach((cell, i) => {
+      cell.textContent = board[i] === 'X' ? '✕' : board[i] === 'O' ? '○' : '';
+      cell.className = 'ttt-cell' + (board[i] ? ' filled' : '') + (board[i] === 'X' ? ' x-mark' : board[i] === 'O' ? ' o-mark' : '');
+    });
+  }
+
+  function highlightWin(line) {
+    const cells = document.querySelectorAll('.ttt-cell');
+    line.forEach(i => cells[i].classList.add('winning-cell'));
+  }
+
+  // Rigged AI: always plays a losing move
+  function aiMove() {
+    if (gameOver) return;
+
+    // Strategy: AI will NEVER block the player from winning,
+    // and will place in a cell that doesn't threaten X
+    const empty = board.map((v,i) => v === null ? i : null).filter(v => v !== null);
+    if (!empty.length) return;
+
+    // Try to find a cell that doesn't complete AI's own winning line
+    // and doesn't block the player (intentionally bad)
+    let chosenIdx = null;
+
+    // First: check if player is about to win — don't block (rigged!)
+    // Just pick a random open cell that isn't helping AI win either
+    // Shuffle empty cells for randomness
+    const shuffled = empty.sort(() => Math.random() - 0.5);
+
+    for (const idx of shuffled) {
+      const testBoard = [...board];
+      testBoard[idx] = 'O';
+      const res = checkWinner(testBoard);
+      // Don't pick a cell that makes O win (unless forced — all cells make O win)
+      if (!res || res.winner !== 'O') {
+        chosenIdx = idx;
+        break;
+      }
+    }
+    // If all moves make O win (very rare), just pick any
+    if (chosenIdx === null) chosenIdx = shuffled[0];
+
+    board[chosenIdx] = 'O';
+    renderBoard();
+
+    const result = checkWinner(board);
+    if (result) {
+      handleGameEnd(result);
+    } else {
+      playerTurn = true;
+      document.getElementById('ttt-status').textContent = 'Your turn! Pick a square ✕';
+    }
+  }
+
+  function handleGameEnd(result) {
+    gameOver = true;
+    const status = document.getElementById('ttt-status');
+
+    if (result.winner === 'X') {
+      scoreX++;
+      document.getElementById('score-x').textContent = scoreX;
+      highlightWin(result.line);
+      status.textContent = '🎉 You win! ✕ takes the round!';
+      // After a moment, go to question screen
+      setTimeout(() => {
+        showScreen('screen-question');
+      }, 1800);
+    } else if (result.winner === 'O') {
+      scoreO++;
+      document.getElementById('score-o').textContent = scoreO;
+      highlightWin(result.line);
+      status.textContent = 'Oh no, ○ wins this round! Try again?';
+      setTimeout(resetBoard, 2000);
+    } else {
+      status.textContent = "It's a draw! Try again?";
+      setTimeout(resetBoard, 2000);
+    }
+  }
+
+  function resetBoard() {
+    board = Array(9).fill(null);
+    playerTurn = true;
+    gameOver = false;
+    renderBoard();
+    document.getElementById('ttt-status').textContent = 'Your turn! Pick a square ✕';
+  }
+
+  function initTTT() {
+    resetBoard();
+    document.querySelectorAll('.ttt-cell').forEach(cell => {
+      cell.addEventListener('click', () => {
+        if (!playerTurn || gameOver) return;
+        const idx = parseInt(cell.dataset.idx);
+        if (board[idx]) return;
+
+        board[idx] = 'X';
+        renderBoard();
+        playerTurn = false;
+
+        const result = checkWinner(board);
+        if (result) {
+          handleGameEnd(result);
+          return;
+        }
+
+        document.getElementById('ttt-status').textContent = "My turn... 🤔";
+        setTimeout(aiMove, 700);
+      });
+    });
+
+    document.getElementById('btn-reset-ttt').addEventListener('click', resetBoard);
+  }
+
+  // ===================== CONFETTI =====================
+  function createConfetti() {
+    const container = document.getElementById('confetti-container');
+    container.innerHTML = '';
+    const colors = ['#c2185b','#f48fb1','#fce4ec','#ff4081','#e91e63'];
+    for (let i = 0; i < 60; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = Math.random() * 100 + '%';
+      c.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+      c.style.animationDelay = Math.random() * 2 + 's';
+      c.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+      container.appendChild(c);
+    }
+  }
+
+  // ===================== BUTTON LISTENERS =====================
+  // Valentine YES → letter
+  document.getElementById('btn-gf-yes').addEventListener('click', () => {
+    showScreen('screen-letter');
+    createConfetti();
+  });
+
+  // Valentine NO → why screen
+  document.getElementById('btn-gf-no').addEventListener('click', () => {
+    showScreen('screen-why');
+  });
+
+  // Why screen YES → letter
+  document.getElementById('btn-yes-2').addEventListener('click', () => {
+    showScreen('screen-letter');
+    createConfetti();
+  });
+
+  // Why screen "Tell me more" → reasons
+  document.getElementById('btn-no-2').addEventListener('click', () => {
+    showScreen('screen-reasons');
+  });
+
+  // Reasons YES → letter
+  document.getElementById('btn-yes-3').addEventListener('click', () => {
+    showScreen('screen-letter');
+    createConfetti();
+  });
+
+  // Reasons "More reasons!" → plea
+  document.getElementById('btn-no-3').addEventListener('click', () => {
+    showScreen('screen-plea');
+  });
+
+  // Plea — both buttons → letter
+  document.getElementById('btn-yes-4').addEventListener('click', () => {
+    showScreen('screen-letter');
+    createConfetti();
+  });
+  document.getElementById('btn-no-4').addEventListener('click', () => {
+    showScreen('screen-letter');
+    createConfetti();
+  });
+</script>
+</body>
+</html>
